@@ -636,6 +636,11 @@ extension SidebarView: NSMenuDelegate {
         moveToWindow.isEnabled = store.tabs.count > 1
         menu.addItem(moveToWindow)
         menu.addItem(.separator())
+        let sleep = ClosureMenuItem("Put Tab to Sleep") { tab.sleep() }
+        // Sleep would leave the window with no page on screen (as in the Tab Manager).
+        sleep.isEnabled = !tab.isAsleep && tab !== store.selectedTab
+        menu.addItem(sleep)
+        menu.addItem(.separator())
         menu.addItem(ClosureMenuItem("Close Tab") { [weak self] in self?.store.close(tab) })
         let closeOthers = ClosureMenuItem("Close Other Tabs") { [weak self] in self?.store.closeOtherTabs(than: tab) }
         closeOthers.isEnabled = store.tabs.count > 1
