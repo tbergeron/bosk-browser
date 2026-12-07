@@ -80,7 +80,7 @@ public enum InputClassifier {
         }
     }
 
-    private static func search(_ query: String, searchURL: URL) -> URL? {
+    public static func search(_ query: String, searchURL: URL) -> URL? {
         guard var components = URLComponents(url: searchURL, resolvingAgainstBaseURL: false) else {
             return nil
         }

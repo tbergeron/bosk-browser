@@ -1,4 +1,5 @@
 import AppKit
+import BoskCore
 import WebKit
 
 /// WKWebView with Bosk's context menu: "New Window" items open tabs, and the page menu
@@ -25,6 +26,11 @@ final class BoskWebView: WKWebView {
         super.willOpenMenu(menu, with: event)
         // "Open Link" does the same as a click on the link.
         menu.items.removeAll { $0.identifier?.rawValue == "WKMenuItemIdentifierOpenLink" }
+        // WebKit sends "Search with Google" to the Services system, which opens Safari.
+        if let search = menu.items.first(where: { $0.identifier?.rawValue == "WKMenuItemIdentifierSearchWeb" }) {
+            search.target = self
+            search.action = #selector(searchSelection(_:))
+        }
         for item in menu.items {
             // WebKit opens these through createWebViewWith, which makes a new tab in Bosk.
             switch item.identifier?.rawValue {
@@ -53,6 +59,22 @@ final class BoskWebView: WKWebView {
         guard let menuAction else { return }
         opensBackgroundTab = true
         NSApp.sendAction(menuAction, to: menuTarget, from: sender)
+    }
+
+    /// Searches for the selected text in a new tab below this one. WKWebView writes the selection
+    /// (in any frame) for the Services menu; Bosk reads it from a pasteboard of its own. WebKit
+    /// writes plain text only for the old type name: for `.string` it writes nothing.
+    @objc private func searchSelection(_ sender: NSMenuItem) {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        guard (self as NSServicesMenuRequestor).writeSelection?(to: pasteboard, types: [NSPasteboard.PasteboardType("NSStringPboardType")]) == true,
+              let text = pasteboard.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty,
+              let url = InputClassifier.search(text, searchURL: Defaults.searchURL),
+              let tab = WebViewFactory.tab(for: self), let store = tab.store else { return }
+        let search = Tab(url: url)
+        search.opener = tab
+        store.insert(search, after: tab, select: true)
     }
 
     /// A tab switch, sleep or close takes the web view out of the window. If a password field has
@@ -173,3 +195,6 @@ enum PageBackground {
         override func updateLayer() { layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor }
     }
 }
+
+/// WKWebView has the Services method that writes the selection, but does not declare the protocol.
+extension BoskWebView: NSServicesMenuRequestor {}
