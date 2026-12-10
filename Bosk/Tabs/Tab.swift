@@ -114,10 +114,22 @@ final class Tab: NSObject {
     // MARK: Loading
 
     func load(_ url: URL) {
+        // An extension's page needs a web view made from the extension's configuration (see
+        // `wake`), and a web page needs a normal one. Going between them makes a new web view.
+        // ponytail: the new web view has no back/forward history; link clicks between the two
+        // kinds do not come through here and keep the web view.
+        if let webView, Self.isExtensionPage(url) != Self.isExtensionPage(webView.url ?? self.url) {
+            detach(webView)
+            self.url = url // `wake` chooses the configuration from it.
+        }
         let webView = webView ?? wake(loadSavedState: false)
         webView.load(URLRequest(url: url))
         self.url = url
         notify(.url)
+    }
+
+    private static func isExtensionPage(_ url: URL?) -> Bool {
+        url.flatMap { ExtensionManager.shared.controller.extensionContext(for: $0) } != nil
     }
 
     /// Makes the web view. It restores the saved session state (the page reloads),
@@ -127,7 +139,6 @@ final class Tab: NSObject {
         if let webView { return webView }
         // WebKit shows an extension's page (options, side panel) as a tab's page only in a web view
         // made from that extension's configuration; in others it fails with NSURLErrorResourceUnavailable.
-        // ponytail: chosen when the tab wakes; an awake tab that goes to or from an extension page keeps its web view.
         let extensionPage = store?.privateStore == nil
             ? url.flatMap { ExtensionManager.shared.controller.extensionContext(for: $0)?.webViewConfiguration } : nil
         let webView = WebViewFactory.makeWebView(configuration: extensionPage, privateStore: store?.privateStore)
