@@ -54,9 +54,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate {
         if store.isPrivate {
             // No extensions in a private window, so no extension buttons.
             adBlockerButton.isPrivate = true
-            topBar.setAccessoryViews([PrivateBadge(), UpdateButton(), siteButton, adBlockerButton, TopBarDivider(), DownloadsButton()])
+            topBar.setAccessoryViews([PrivateBadge(), UpdateButton(), siteButton, adBlockerButton, TopBarDivider(), DownloadsButton(isPrivate: true)])
         } else {
-            topBar.setAccessoryViews([UpdateButton(), addToBoskButton, siteButton, adBlockerButton, TopBarDivider(), extensionActions, DownloadsButton()])
+            topBar.setAccessoryViews([UpdateButton(), addToBoskButton, siteButton, adBlockerButton, TopBarDivider(), extensionActions, DownloadsButton(isPrivate: false)])
         }
         ExtensionManager.shared.addObserver(self) { [weak self] in self?.extensionActions.reload() }
         NotificationCenter.default.addObserver(forName: PageZoom.didChange, object: nil, queue: .main) { [weak self] _ in

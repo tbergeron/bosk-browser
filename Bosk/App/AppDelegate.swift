@@ -186,19 +186,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         PermissionMemory.privateWindows.forgetAll()
         PageZoom.endPrivateSession()
         ReaderMode.privateArticles.removeAll()
+        DownloadManager.shared.endPrivateSession()
     }
 
     private var isTerminating = false
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        // Quit stops running downloads and leaves partial files, so ask first.
+        // Quit pauses running downloads (and stops private ones), so ask first.
         if DownloadManager.shared.hasRunningDownloads {
             let alert = NSAlert()
-            alert.messageText = "Quit and stop downloads?"
-            alert.informativeText = "Downloads that are not complete will stop."
+            alert.messageText = "Quit and pause downloads?"
+            alert.informativeText = "Downloads that are not complete will pause. Resume them from the downloads list when you open Bosk again."
+            if DownloadManager.shared.items.contains(where: { $0.isPrivate && $0.state == .running }) {
+                alert.informativeText += " Downloads from private windows will stop."
+            }
             alert.addButton(withTitle: "Quit").hasDestructiveAction = true
             alert.addButton(withTitle: "Cancel")
             guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+            isTerminating = true
+            // WebKit gives the resume data asynchronously.
+            DownloadManager.shared.stopAllForQuit { NSApp.reply(toApplicationShouldTerminate: true) }
+            return .terminateLater
         }
         isTerminating = true
         return .terminateNow

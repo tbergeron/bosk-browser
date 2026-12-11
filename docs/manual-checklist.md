@@ -19,6 +19,11 @@ Then open http://localhost:8765 in Bosk.
 | /popups: target=_blank link | Opens a new tab below the page, selected | Yes |
 | /popups: window.open, then close | The new tab closes itself; Bosk goes back to the page that opened it | Close: yes. Return to opener: fixed after the test, check again |
 | /download | Saves bosk-test.txt to ~/Downloads (then "bosk-test 2.txt" …). The first download shows a macOS prompt for the Downloads folder. A tab that opened only for the download closes itself. | File saved and unique names: yes. **The macOS prompt blocks Bosk until it is answered** (WebKit asks for the folder on the main thread). |
+| Downloads list: a new download | The list opens by itself in the download's window and closes after 5 s when the pointer is not on it. The button has a ring that fills (a short turning arc when the size is not known), then a green check mark for 2 s | Yes (Debug app, 2026-12-11, slow local server, Accessibility API). Not opened by itself when the download tab was the only tab of a private window: the command bar took focus |
+| Downloads list: rows | Icon, name, "1 MB of 4 MB · 259 KB/s · 11s left" and a bar; Pause and Cancel. Finished: size and site; buttons under the pointer; click opens, drag copies the file. Right-click: all actions | Rows, buttons, menu: yes. Click to open, drag, the check mark: **not tested** (no real pointer) |
+| Pause, Resume, Retry | Pause keeps the partial file; Resume continues from it (Range request); a failed download shows the cause and Retry continues from where it stopped | Yes, the files matched by MD5 |
+| Quit with a running download | "Quit and pause downloads?". After a relaunch the download is paused in the list, and Resume continues it | Yes, MD5 matched |
+| Private window downloads | Only private windows list them; they are not saved and have no "Where from"; after the last private window closes they leave the list | Yes |
 | /auth | A sign-in sheet opens. User "bosk", password "bosk" shows "Signed in". Cancel shows "Sign-in needed". | Cancel: yes. Sign in: **not tested** (no password typed during development) |
 | /upload | The file panel opens as a sheet; "Send" shows the byte count | Not tested |
 | /form | Type text, do not send, go to another tab: the tab stays awake past the sleep time | Yes (`-BoskSleepAfterSeconds 15`) |

@@ -27,6 +27,10 @@ enum Defaults {
     }()
 
     static let sessionSaveDelay: Duration = .seconds(2)
+    /// The downloads list keeps this many downloads between launches.
+    static let downloadHistoryLimit = 100
+    /// A downloads list that opened by itself closes after this time, when the pointer is not on it.
+    static let downloadsAutoCloseDelay: TimeInterval = 5
 
     /// Debug builds only: replaces the idle time chosen in Settings (Preferences.tabSleepAfter).
     static let tabSleepIdleLimitOverride: TimeInterval? = debugOverride("BoskSleepAfterSeconds")

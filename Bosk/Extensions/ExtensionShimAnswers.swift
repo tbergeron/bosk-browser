@@ -180,17 +180,17 @@ enum ExtensionShimAnswers {
             }
             let download = await webView.startDownload(using: URLRequest(url: url))
             DownloadManager.shared.track(download)
-            return DownloadManager.shared.items.count
+            return DownloadManager.shared.items(isPrivate: false).count
         case "downloads.search":
-            return DownloadManager.shared.items.enumerated().map { index, item -> [String: Any] in
-                let url = item.download.originalRequest?.url?.absoluteString ?? ""
+            // Extensions are off in private windows: they do not see private downloads.
+            return DownloadManager.shared.items(isPrivate: false).enumerated().map { index, item -> [String: Any] in
+                let url = item.sourceURL?.absoluteString ?? ""
                 let state = item.state == .finished ? "complete" : item.state == .failed ? "interrupted" : "in_progress"
                 return ["id": index + 1, "url": url, "finalUrl": url, "filename": item.destination?.path ?? "",
-                        "state": state, "exists": item.destination.map { FileManager.default.fileExists(atPath: $0.path) } ?? false,
-                        "mime": ""]
+                        "state": state, "paused": item.state == .paused, "exists": item.fileExists, "mime": ""]
             }
         case "downloads.open", "downloads.show":
-            let items = DownloadManager.shared.items
+            let items = DownloadManager.shared.items(isPrivate: false)
             guard let index = first as? Int, items.indices.contains(index - 1),
                   let destination = items[index - 1].destination else { return nil }
             if api == "downloads.open" {

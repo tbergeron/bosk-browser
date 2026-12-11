@@ -9,6 +9,8 @@ final class HoverRowView: NSView {
     private let highlight = NSView()
     private var isHovered = false
     private var monitor: Any?
+    /// For content that shows more under the pointer (the buttons of a downloads row).
+    var onHoverChange: ((Bool) -> Void)?
 
     init(_ content: NSView) {
         self.content = content
@@ -75,6 +77,7 @@ final class HoverRowView: NSView {
         guard hovered != isHovered else { return }
         isHovered = hovered
         updateHighlight()
+        onHoverChange?(hovered)
     }
 
     private func updateHighlight() {
